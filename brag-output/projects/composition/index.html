@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Project video</title>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <style>
+      /* 1920×1080, 30 fps. render(t) sets every element, so each frame is a pure function of time. */
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #03040a; }
+      .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #03040a; color: #eef0f5; }
+      .layer { position: absolute; inset: 0; opacity: 0; }
+      .plate { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+      .dim { position: absolute; inset: 0; background: #03040a; }
+      .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 560px;
+        background: linear-gradient(to top, rgba(3, 4, 10, 0.95), rgba(3, 4, 10, 0.7) 45%, rgba(3, 4, 10, 0)); }
+      .rise { will-change: opacity, transform; }
+      .kicker { display: flex; align-items: center; gap: 16px; margin: 0; font-size: 32px; color: #a3a9b8; }
+      .kicker .pixel { width: 16px; height: 16px; border-radius: 2px; }
+      .bottom { position: absolute; left: 120px; right: 120px; bottom: 120px; }
+      .title { margin: 20px 0 0; font-family: var(--serif); font-weight: 400; font-size: 152px; line-height: 0.96; letter-spacing: -0.035em; max-width: 14ch; }
+      .caption { position: absolute; left: 120px; right: 120px; bottom: 96px; margin: 0;
+        font-family: var(--serif); font-size: 72px; line-height: 1.05; letter-spacing: -0.025em; }
+
+      /* Diagram, drawn from the site's own node textures */
+      #diagram { position: absolute; inset: 0; }
+      #diagram canvas.node { position: absolute; width: 360px; height: 144px; }
+      #diagram svg { position: absolute; inset: 0; overflow: visible; }
+      .diagram-label { position: absolute; left: 120px; top: 120px; margin: 0; font-family: var(--mono); font-size: 28px; color: #a3a9b8; }
+
+      /* Code panel, the site's own code texture, typed in row by row */
+      #code { position: absolute; left: 50%; top: 96px; width: 1400px; transform: translateX(-50%); }
+      #code canvas { display: block; width: 100%; height: auto; border-radius: 20px; }
+
+      /* Satellite tiles cropped from a capture of the site, scanned in */
+      .tile { position: absolute; background-repeat: no-repeat; background-size: 1920px 1080px; }
+      .tile .scan { position: absolute; left: -8px; right: -8px; height: 3px; background: #7dfff2; box-shadow: 0 0 24px 4px rgba(125, 255, 242, 0.55); }
+      .tile-label { position: absolute; margin: 0; font-family: var(--mono); font-size: 26px; line-height: 1.5; color: #eef0f5; white-space: nowrap; }
+      .tile-meta { color: #7a8296; }
+
+      /* Results */
+      .results { position: absolute; left: 120px; right: 120px; top: 50%; transform: translateY(-50%); }
+      .figures { display: flex; gap: 120px; align-items: flex-start; }
+      .figure { max-width: 720px; }
+      .figure__num { margin: 0; font-family: var(--serif); font-size: 240px; line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+      .figure__label { margin: 20px 0 0; font-size: 40px; line-height: 1.25; color: #a3a9b8; }
+      .stack { margin: 72px 0 0; font-family: var(--mono); font-size: 30px; color: #7a8296; }
+
+      .outro .name { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 200px; line-height: 0.9; letter-spacing: -0.035em; }
+      .product { display: flex; align-items: center; gap: 22px; margin: 24px 0 0; font-family: var(--serif); font-size: 60px; color: #a3a9b8; }
+      .product .pixel { --c: #eef0f5; width: 16px; height: 16px; border-radius: 2px; }
+      .outro .kicker { margin-top: 40px; }
+      /* Review UI, rebuilt from her screenshot */
+      #review { position: absolute; left: 50%; top: 56px; width: 1400px; height: 800px; box-sizing: border-box; padding: 36px 44px 0;
+        background: #0f1218; border: 1px solid rgba(255,255,255,.08); border-radius: 22px; font-family: var(--sans); color: #e6edf3; overflow: hidden; }
+      .rv-head { display: flex; justify-content: space-between; align-items: flex-start; }
+      .rv-head h2 { margin: 0; font-size: 44px; font-weight: 600; letter-spacing: -0.01em; }
+      .rv-meta { margin: 8px 0 0; font-size: 24px; color: #9aa1ad; }
+      .rv-btn { border: 2px solid #8a6a1f; color: #e3b341; border-radius: 999px; padding: 10px 26px; font-size: 24px; font-weight: 600; }
+      .rv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 28px; }
+      .rv-stat { background: #161b22; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 18px 26px; }
+      .rv-stat b { display: block; font-size: 52px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .rv-stat span { display: block; margin-top: 10px; font-size: 20px; font-weight: 600; letter-spacing: 0.06em; color: #c2c8d2; }
+      .rv-filter { display: flex; gap: 16px; margin-top: 24px; font-size: 22px; color: #6e7681; }
+      .rv-filter span:first-child { flex: 1; background: #161b22; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 14px 20px; }
+      .rv-reset { background: #161b22; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 14px 22px; color: #c2c8d2; }
+      .rv-window { position: relative; height: 440px; margin-top: 24px; overflow: hidden; }
+      .rv-card { background: #161b22; border: 1px solid rgba(255,255,255,.08); border-left: 5px solid #e3b341; border-radius: 14px; padding: 20px 26px; margin-bottom: 16px; }
+      .rv-card p { margin: 0; }
+      .rv-top { display: flex; align-items: center; gap: 16px; }
+      .rv-path { font-family: var(--mono); font-size: 22px; color: #58a6ff; }
+      .rv-copy { font-size: 20px; color: #6e7681; }
+      .rv-rule { font-family: var(--mono); font-size: 18px; color: #c2c8d2; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; padding: 2px 10px; }
+      .rv-title { margin-top: 10px !important; font-size: 26px; font-weight: 600; }
+      .rv-desc { margin-top: 8px !important; font-size: 21px; line-height: 1.45; color: #9aa1ad; }
+      .rv-fix { margin-top: 12px !important; font-size: 21px; color: #e6edf3; background: #0d1117; border: 1px dashed rgba(255,255,255,.12); border-radius: 10px; padding: 10px 16px; }
+
+      /* Jarvis demo clip */
+      .clip-bg { position: absolute; inset: -80px; width: calc(100% + 160px); height: calc(100% + 160px); object-fit: cover; filter: blur(48px) brightness(0.8) saturate(1.1); }
+      .clip-fg { position: absolute; left: 230px; top: 60px; height: 960px; width: 540px; object-fit: cover; border-radius: 28px;
+        border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 120px rgba(0,0,0,.6); filter: brightness(1.35) contrast(1.05); }
+      .clip-side { position: absolute; left: 900px; right: 120px; top: 50%; transform: translateY(-50%); }
+      .clip-kicker { margin: 0 0 28px; font-family: var(--mono); font-size: 28px; color: #5dffc0; }
+      .clip-line { margin: 0 0 18px; font-family: var(--serif); font-size: 104px; line-height: 1; letter-spacing: -0.03em; }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <!-- 1. Hook: the world, the project's name -->
+      <div class="layer" id="s1">
+        <img class="plate" id="plate1" alt="" />
+        <div class="scrim"></div>
+        <div class="bottom">
+          <p class="kicker rise" data-in="0.15"><span class="pixel" id="pix1"></span><span id="kick1"></span></p>
+          <h1 class="title rise" data-in="0.3" id="title1"></h1>
+        </div>
+      </div>
+
+      <!-- 2. The project at work -->
+      <div class="layer" id="s2">
+        <img class="plate" id="plate2" alt="" />
+        <div class="dim" id="dim2"></div>
+        <div id="artifact"></div>
+        <p class="caption rise" id="cap2"></p>
+      </div>
+
+      <!-- 3. Results -->
+      <div class="layer" id="s3">
+        <img class="plate" id="plate3" alt="" />
+        <div class="dim" style="opacity: 0.82"></div>
+        <div class="results">
+          <div class="figures" id="figures"></div>
+          <p class="stack rise" id="stack"></p>
+        </div>
+      </div>
+
+      <!-- 4. Outro -->
+      <div class="layer outro" id="s4">
+        <img class="plate" id="plate4" alt="" />
+        <div class="dim" style="opacity: 0.7"></div>
+        <div class="bottom">
+          <h1 class="name rise" data-in="14.65">Isha Gupta</h1>
+          <p class="product rise" data-in="14.9"><span class="pixel"></span>Curiosity Engine</p>
+          <p class="kicker rise" data-in="15.1"><span class="pixel" id="pix4"></span><span id="kick4"></span></p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { WORLD_BY_ID } from '/src/data/worlds.ts'
+      import { nodeTexture, codeTexture } from '/src/scene/artifacts/canvasText.ts'
+
+      const BEAT = 0.6 // 100 BPM
+      let DURATION = 16.8 // 7 bars
+      let CUTS = [2.4, 9.6, 14.4]
+      const STILLS = '../work/stills/'
+
+      // Per video: which project, which stills, and one short line of her own copy for the "at work" scene
+      const VIDEOS = {
+        review: { world: 'ai', project: 'AI code review agent', still: 'ai-world.png', scene: 'review',
+          caption: 'Reviews pull requests and posts line-anchored comments' },
+        jarvis: { world: 'ai', project: 'Jarvis, a personal AI assistant', still: 'ai-world.png', scene: 'clip',
+          caption: '', duration: 24.0, cuts: [2.4, 18.0, 21.6],
+          // her demo clip, from 1.3 s in; the lines are from her post about it
+          clipFrom: 1.3, frames: 525,
+          lines: [[3.0, 'Listens.'], [5.4, 'Responds back.'], [8.4, 'Interacts with my system.'], [15.6, 'And actually does things.']] },
+        crop: { world: 'geo', project: 'Crop monitoring dashboards', still: 'geo-world.png', work: 'geo-crop.png',
+          caption: 'Satellite datasets for 500K+ hectares of farmland',
+          tiles: [[95, 212, 693, 810], [776, 212, 1375, 810]] },
+        gis: { world: 'geo', project: 'GIS analysis tools', still: 'geo-world.png', work: 'geo-gis.png',
+          caption: 'Map swipe, KML and GeoJSON uploads, polygon drawing',
+          tiles: [[394, 167, 1075, 848]] },
+      }
+      const key = new URLSearchParams(location.search).get('p') || 'review'
+      const V = VIDEOS[key]
+      if (V.duration) { DURATION = V.duration; CUTS = V.cuts }
+      const world = WORLD_BY_ID[V.world]
+      const project = world.projects.find((p) => p.title === V.project)
+      const art = project.artifacts?.[0]
+      const $ = (id) => document.getElementById(id)
+      const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b)
+      const ease = (x) => 1 - Math.pow(1 - clamp(x), 3)
+      const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+      const span = (t, a, b, fin = 0.3, fout = 0.2) => smooth(a, a + fin, t) * (1 - smooth(b - fout, b, t))
+
+      // ---- text from the site's data --------------------------------------------------------
+      for (const id of ['plate1', 'plate3', 'plate4']) $(id).src = STILLS + V.still
+      $('plate2').src = STILLS + (V.work || V.still)
+      for (const id of ['pix1', 'pix4']) $(id).style.setProperty('--c', world.color)
+      $('kick1').textContent = `${world.name} · Isha Gupta`
+      $('title1').textContent = project.title
+      $('cap2').textContent = V.caption
+      $('cap2').dataset.in = String(CUTS[0] + 3.2)
+      $('kick4').textContent = `${world.name} · ${project.title}`
+
+      // Results: "40% less manual review time · 24 vulnerabilities …" → big figure + label
+      const metrics = (project.impact || '').split(' · ').map((m) => {
+        const about = /^About\s+/i.test(m)
+        const rest = m.replace(/^About\s+/i, '')
+        const mm = rest.match(/^(\d+(?:\.\d+)?\s?(?:%|x)?)\s+(.*)$/)
+        return mm ? { num: (about ? '~' : '') + mm[1], label: mm[2] } : { num: '', label: m }
+      })
+      metrics.forEach((m, i) => {
+        const d = document.createElement('div')
+        d.className = 'figure rise'
+        d.dataset.in = String(CUTS[1] + 0.3 + i * BEAT * 2)
+        d.innerHTML = `<p class="figure__num"></p><p class="figure__label"></p>`
+        d.querySelector('.figure__num').textContent = m.num
+        d.querySelector('.figure__label').textContent = m.label
+        $('figures').appendChild(d)
+      })
+      $('stack').textContent = project.stack.join('  ·  ')
+      $('stack').dataset.in = String(CUTS[1] + 0.3 + metrics.length * BEAT * 2)
+
+      // ---- the artifact ------------------------------------------------------------------------
+      let drawArtifact = () => {}
+      const s2 = CUTS[0]
+
+      if (!V.scene && art.kind === 'diagram') {
+        $('dim2').style.opacity = 0.78
+        const root = document.createElement('div')
+        root.id = 'diagram'
+        $('artifact').appendChild(root)
+        const label = document.createElement('p')
+        label.className = 'diagram-label'
+        label.textContent = art.caption
+        root.appendChild(label)
+        const cols = Math.max(...art.nodes.map((n) => n.x)) + 1
+        const colW = 420, nodeW = 360, nodeH = 144
+        const left = (1920 - (cols - 1) * colW - nodeW) / 2
+        const pos = {}
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('width', '1920'); svg.setAttribute('height', '1080')
+        root.appendChild(svg)
+        // Nodes build in flow order: one column per beat and a half
+        const nodes = art.nodes.map((n) => {
+          const x = left + n.x * colW, y = 290 + n.y * 190
+          pos[n.id] = { x, y, at: s2 + 0.3 + n.x * BEAT * 1.5 }
+          const c = nodeTexture(n.label, n.sub, world.accent).texture.image
+          c.className = 'node'
+          c.style.left = x + 'px'; c.style.top = y + 'px'
+          root.appendChild(c)
+          return { el: c, at: pos[n.id].at, y }
+        })
+        const edges = art.edges.map(([a, b]) => {
+          const A = pos[a], B = pos[b]
+          const x1 = A.x + nodeW, y1 = A.y + nodeH / 2, x2 = B.x, y2 = B.y + nodeH / 2
+          const mx = (x1 + x2) / 2
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+          path.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`)
+          path.setAttribute('fill', 'none'); path.setAttribute('stroke', world.accent)
+          path.setAttribute('stroke-opacity', '0.5'); path.setAttribute('stroke-width', '3')
+          svg.appendChild(path)
+          const len = path.getTotalLength()
+          path.style.strokeDasharray = `${len}`
+          const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+          dot.setAttribute('r', '7'); dot.setAttribute('fill', world.accent)
+          svg.appendChild(dot)
+          return { path, dot, len, from: A.at + 0.25, to: B.at }
+        })
+        const built = Math.max(...nodes.map((n) => n.at)) + 0.5
+        drawArtifact = (t) => {
+          label.style.opacity = ease((t - s2 - 0.1) / 0.4)
+          for (const n of nodes) {
+            const k = ease((t - n.at) / 0.45)
+            n.el.style.opacity = k
+            n.el.style.transform = `translateY(${(1 - k) * 18}px)`
+          }
+          edges.forEach((e, i) => {
+            const k = clamp((t - e.from) / (e.to - e.from))
+            e.path.style.strokeDashoffset = `${e.len * (1 - ease(k))}`
+            // Once the pipeline is built, a packet runs along every edge on the beat
+            const run = t - built
+            if (run > 0) {
+              const ph = ((run / (BEAT * 2)) + i * 0.13) % 1
+              const pt = e.path.getPointAtLength(ph * e.len)
+              e.dot.setAttribute('cx', pt.x); e.dot.setAttribute('cy', pt.y)
+              e.dot.style.opacity = Math.sin(Math.PI * ph) * clamp(run / 0.3)
+            } else e.dot.style.opacity = 0
+          })
+        }
+      }
+
+      if (!V.scene && art.kind === 'code') {
+        $('dim2').style.opacity = 0.82
+        const tex = codeTexture(art, world.accent)
+        const src = tex.texture.image
+        const box = document.createElement('div')
+        box.id = 'code'
+        const out = document.createElement('canvas')
+        out.width = src.width; out.height = src.height
+        box.appendChild(out)
+        $('artifact').appendChild(box)
+        const g = out.getContext('2d')
+        g.font = '400 24px "JetBrains Mono", monospace'
+        const gutter = tex.caretX * src.width
+        const rowTop = tex.rowTop * src.height
+        const rowH = tex.rowH * src.height
+        const widths = art.lines.map((l) => g.measureText(l).width)
+        // Typing: about 90 characters a second, starting with the panel
+        const cps = 90
+        const starts = []
+        let acc = s2 + 0.5
+        art.lines.forEach((l) => { starts.push(acc); acc += Math.max(l.length, 4) / cps })
+        drawArtifact = (t) => {
+          box.style.opacity = ease((t - s2 - 0.1) / 0.4)
+          g.clearRect(0, 0, out.width, out.height)
+          g.drawImage(src, 0, 0)
+          g.fillStyle = 'rgb(7, 9, 22)'
+          art.lines.forEach((l, i) => {
+            const chars = clamp((t - starts[i]) * cps, 0, l.length)
+            const x = gutter + (l.length ? (widths[i] * chars) / l.length : 0)
+            const y = rowTop + i * rowH
+            if (chars < l.length || t < starts[i]) g.fillRect(x, y + 2, out.width - x - 8, rowH - 4)
+            const typing = t >= starts[i] && (i === art.lines.length - 1 || t < starts[i + 1])
+            if (typing && Math.floor(t / 0.3) % 2 === 0) {
+              g.fillStyle = world.accent
+              g.fillRect(x + 2, y + 8, 12, rowH - 16)
+              g.fillStyle = 'rgb(7, 9, 22)'
+            }
+          })
+        }
+      }
+
+      if (art.kind === 'imagery') {
+        $('plate2').src = STILLS + V.still
+        $('dim2').style.opacity = 0.9
+        $('artifact').style.transform = 'translateY(-96px)'
+        const tiles = V.tiles.map(([x0, y0, x1, y1], i) => {
+          const d = document.createElement('div')
+          d.className = 'tile'
+          Object.assign(d.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px',
+            backgroundImage: `url(${STILLS + V.work})`, backgroundPosition: `${-x0}px ${-y0}px` })
+          const scan = document.createElement('div')
+          scan.className = 'scan'
+          d.appendChild(scan)
+          $('artifact').appendChild(d)
+          const a = project.artifacts[i]
+          const lab = document.createElement('p')
+          lab.className = 'tile-label'
+          lab.innerHTML = '<span></span><br><span class="tile-meta"></span>'
+          lab.children[0].textContent = a.caption
+          lab.querySelector('.tile-meta').textContent = a.meta
+          Object.assign(lab.style, { left: x0 + 'px', top: y1 + 20 + 'px' })
+          $('artifact').appendChild(lab)
+          return { d, scan, lab, h: y1 - y0, at: s2 + 0.3 + i * BEAT * 2 }
+        })
+        drawArtifact = (t) => {
+          for (const tl of tiles) {
+            const r = ease((t - tl.at) / 1.4)
+            tl.d.style.opacity = clamp((t - tl.at) / 0.15)
+            tl.d.style.clipPath = `inset(0 0 ${(1 - r) * 100}% 0)`
+            tl.scan.style.top = `${r * tl.h - 2}px`
+            tl.scan.style.opacity = r > 0 && r < 0.995 ? 1 : 0
+            tl.lab.style.opacity = ease((t - tl.at - 1.2) / 0.4)
+          }
+        }
+      }
+
+      document.querySelectorAll('#s4 .rise').forEach((el, i) => { el.dataset.in = String(CUTS[2] + [0.25, 0.5, 0.7][i]) })
+      if (V.scene === 'review') {
+        $('dim2').style.opacity = 0.86
+        const findings = [
+          ['scripts/backfill_fga_objects.py:147', 'rung 2 -- `__init__` already exists as `__init__`',
+            'Structurally identical to `__init__` at src/tests/unit/clients/test_iceberg_pushdown.py:16. Two implementations of one behaviour means the next bug has to be fixed twice.',
+            'import and call `__init__` from src/tests/unit/clients/test_iceberg_pushdown.py'],
+          ['src/app/v2/authz/objects.py:59', 'rung 2 -- `data_product` already exists as `organization`',
+            'Structurally identical to `organization` in src/app/v2/authz/objects.py. Two implementations of one behaviour means the next bug has to be fixed twice.',
+            'import and call `organization` from src/app/v2/authz/objects.py'],
+          ['src/app/v2/authz/objects.py', 'rung 2 -- `organization` already exists as `data_product`',
+            'Structurally identical to `data_product` at src/app/v2/authz/objects.py:59. Two implementations of one behaviour means the next bug has to be fixed twice.',
+            'import and call `data_product` from src/app/v2/authz/objects.py'],
+          ['src/app/v2/authz/objects.py:69', 'rung 2 -- `user` already exists as `data_product`',
+            'Structurally identical to `data_product` at src/app/v2/authz/objects.py:59. Two implementations of one behaviour means the next bug has to be fixed twice.',
+            'import and call `data_product` from src/app/v2/authz/objects.py'],
+        ]
+        const box = document.createElement('div')
+        box.id = 'review'
+        box.innerHTML = `
+          <div class="rv-head"><div><h2>Review</h2><p class="rv-meta">54 files · +6528 · -9 · 2s</p></div><span class="rv-btn">comment</span></div>
+          <div class="rv-stats">
+            <div class="rv-stat"><b style="color:#f85149" data-n="0">0</b><span>MUST FIX</span></div>
+            <div class="rv-stat"><b style="color:#e3b341" data-n="17">0</b><span>SHOULD FIX</span></div>
+            <div class="rv-stat"><b style="color:#3fb950" data-n="8">0</b><span>NICE TO HAVE</span></div>
+          </div>
+          <div class="rv-filter"><span>Filter findings by text, rule, or file…</span><span class="rv-reset">Reset filters</span></div>
+          <div class="rv-window"><div class="rv-list"></div></div>`
+        const list = box.querySelector('.rv-list')
+        for (const [path, title, desc, fix] of findings) {
+          const c = document.createElement('div')
+          c.className = 'rv-card'
+          c.innerHTML = `<p class="rv-top"><span class="rv-path"></span><span class="rv-copy">copy</span><span class="rv-rule">R10</span></p>
+            <p class="rv-title"></p><p class="rv-desc"></p><p class="rv-fix"></p>`
+          c.querySelector('.rv-path').textContent = path
+          c.querySelector('.rv-title').textContent = title
+          c.querySelector('.rv-desc').textContent = desc
+          c.querySelector('.rv-fix').textContent = '→ ' + fix
+          list.appendChild(c)
+        }
+        $('artifact').appendChild(box)
+        const stats = [...box.querySelectorAll('.rv-stat b')]
+        const cards = [...list.children]
+        const s2 = CUTS[0]
+        drawArtifact = (t) => {
+          const k = ease((t - s2 - 0.1) / 0.5)
+          box.style.opacity = k
+          box.style.transform = `translateX(-50%) translateY(${(1 - k) * 30}px)`
+          stats.forEach((b, i) => {
+            const n = Number(b.dataset.n)
+            const q = ease((t - (s2 + 0.6 + i * 0.3)) / 0.8)
+            b.textContent = String(Math.round(n * q))
+            b.parentElement.style.opacity = 0.35 + 0.65 * clamp((t - (s2 + 0.6 + i * 0.3)) / 0.2)
+          })
+          cards.forEach((c, i) => {
+            const q = ease((t - (s2 + 1.2 + i * BEAT)) / 0.45)
+            c.style.opacity = q
+            c.style.transform = `translateX(${(1 - q) * 40}px)`
+          })
+          // after the caption lands, scroll to the later findings
+          const sc = smooth(s2 + 4.2, s2 + 6.6, t)
+          list.style.transform = `translateY(${-sc * (list.scrollHeight - list.parentElement.clientHeight)}px)`
+        }
+      }
+
+      // ---- her Jarvis demo clip, with its own sound
+      if (V.scene === 'clip') {
+        $('plate2').style.display = 'none'
+        $('dim2').style.opacity = 0.62
+        const bg = document.createElement('img')
+        bg.className = 'clip-bg'
+        const fg = document.createElement('img')
+        fg.className = 'clip-fg'
+        const side = document.createElement('div')
+        side.className = 'clip-side'
+        side.innerHTML = '<p class="clip-kicker">Live demo</p>'
+        const lines = V.lines.map(([at, text]) => {
+          const p = document.createElement('p')
+          p.className = 'clip-line'
+          p.textContent = text
+          side.appendChild(p)
+          return { p, at }
+        })
+        $('s2').insertBefore(bg, $('dim2'))
+        $('artifact').append(fg, side)
+        const s2 = CUTS[0]
+        let cur = ''
+        drawArtifact = async (t) => {
+          const ct = V.clipFrom + Math.max(0, t - s2)
+          const idx = Math.min(V.frames, Math.max(1, Math.floor(ct * 30) + 1))
+          const src = `../work/clip/c${String(idx).padStart(4, '0')}.jpg`
+          if (t > s2 - 0.3 && t < CUTS[1] + 0.1 && src !== cur) {
+            cur = src
+            bg.src = src; fg.src = src
+            await Promise.all([bg.decode(), fg.decode()]).catch(() => {})
+          }
+          const k = ease((t - s2) / 0.5)
+          fg.style.transform = `translateY(${(1 - k) * 30}px)`
+          side.querySelector('.clip-kicker').style.opacity = ease((t - s2 - 0.2) / 0.4)
+          lines.forEach(({ p, at }, i) => {
+            const q = ease((t - at) / 0.5)
+            const next = lines[i + 1]
+            const past = next ? smooth(next.at, next.at + 0.4, t) : 0
+            p.style.opacity = q * (1 - 0.6 * past)
+            p.style.transform = `translateY(${(1 - q) * 24}px)`
+          })
+        }
+      }
+
+      const rises = () => [...document.querySelectorAll('.rise')].map((el) => ({ el, at: Number(el.dataset.in) }))
+      let R = []
+
+      window.render = (t) => {
+        $('s1').style.opacity = 1 - smooth(CUTS[0] - 0.2, CUTS[0], t)
+        $('plate1').style.transform = `scale(${1.0 + 0.06 * smooth(0, CUTS[0], t)})`
+        $('s2').style.opacity = span(t, CUTS[0], CUTS[1])
+        $('plate2').style.transform = `scale(${1.0 + 0.04 * smooth(CUTS[0], CUTS[1], t)})`
+        $('s3').style.opacity = span(t, CUTS[1], CUTS[2])
+        $('s4').style.opacity = smooth(CUTS[2], CUTS[2] + 0.3, t) * (1 - smooth(DURATION - 0.45, DURATION, t))
+        $('plate4').style.transform = `scale(${1.04 + 0.03 * smooth(CUTS[2], DURATION, t)})`
+        const pending = drawArtifact(t)
+        for (const { el, at } of R) {
+          const k = ease((t - at) / 0.5)
+          el.style.opacity = k
+          el.style.transform = `translateY(${(1 - k) * 24}px)`
+        }
+        return pending
+      }
+
+      window.ready = (async () => {
+        await document.fonts.ready
+        await Promise.all([...document.images].map((i) => i.decode().catch(() => {})))
+        // the canvas textures redraw themselves once fonts are in; give them a frame
+        await new Promise((r) => setTimeout(r, 300))
+        R = rises()
+        window.render(0)
+        return { duration: DURATION, beat: BEAT }
+      })()
+    </script>
+  </body>
+</html>

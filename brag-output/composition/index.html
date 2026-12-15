@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Curiosity Engine: launch video</title>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <style>
+      /* 1920×1080 stage. Every element's state is set by render(t), so each frame is a pure function of time. */
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #03040a; }
+      .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #03040a; }
+      .layer { position: absolute; inset: 0; opacity: 0; will-change: opacity, transform; }
+      .plate { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; transform-origin: 30% 50%; }
+
+      .type { position: absolute; left: 128px; right: 128px; bottom: 140px; color: #eef0f5; }
+      .role { margin: 0 0 24px; font-size: 30px; color: #a3a9b8; }
+      .name { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 232px; line-height: 0.9; letter-spacing: -0.035em; }
+      .product { display: flex; align-items: center; gap: 24px; margin: 28px 0 0; font-family: var(--serif); font-size: 64px; line-height: 1.1; color: #a3a9b8; }
+      .product .pixel { --c: #eef0f5; width: 18px; height: 18px; border-radius: 2px; }
+      .line { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 112px; line-height: 1.02; letter-spacing: -0.03em; max-width: 15ch; }
+      .line--wide { max-width: none; font-size: 104px; }
+      .rise { will-change: opacity, transform; }
+
+      /* Lower third over a world still */
+      .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 520px;
+        background: linear-gradient(to top, rgba(3, 4, 10, 0.95), rgba(3, 4, 10, 0.72) 45%, rgba(3, 4, 10, 0)); }
+      .third { position: absolute; left: 112px; bottom: 96px; max-width: 1300px; }
+      .third__world { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; font-size: 30px; color: #a3a9b8; }
+      .third__world .pixel { width: 16px; height: 16px; border-radius: 2px; }
+      .third__title { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 96px; line-height: 1; letter-spacing: -0.03em; color: #eef0f5; }
+      .third__impact { margin: 20px 0 0; font-family: var(--mono); font-size: 32px; color: #eef0f5; }
+
+      .dim { position: absolute; inset: 0; background: rgba(3, 4, 10, 0.45); }
+      .outro .btn { margin-top: 48px; height: 80px; padding: 0 36px; font-size: 30px; border-radius: 16px; gap: 14px; }
+      .outro .btn svg { width: 30px; height: 30px; }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <!-- Scenes 1–3 and the outro: the site's opening, the name over the live universe -->
+      <div class="layer" id="s-universe"><img class="plate" src="../work/stills/universe.png" alt="" style="transform-origin: 68% 45%" /></div>
+
+      <div class="layer" id="s-dim" style="opacity:0"><div class="dim"></div></div>
+      <div class="layer" id="t-name">
+        <div class="type">
+          <p class="role rise" data-in="0.15">Full-stack AI engineer</p>
+          <h1 class="name rise" data-in="0.3">Isha Gupta</h1>
+          <p class="product rise" data-in="0.6"><span class="pixel"></span>Curiosity Engine</p>
+        </div>
+      </div>
+      <div class="layer" id="t-headline">
+        <div class="type">
+          <h2 class="line line--wide rise" data-in="2.55">Curiosity drives me.</h2>
+          <h2 class="line line--wide rise" data-in="3.2" style="color: #a3a9b8">Engineering is how I turn it into something real.</h2>
+        </div>
+      </div>
+      <div class="layer" id="t-worlds">
+        <div class="type">
+          <p class="role rise" data-in="6.75">Isha Gupta · Curiosity Engine</p>
+          <h2 class="line rise" data-in="6.9">Five worlds, one for each area of my work</h2>
+        </div>
+      </div>
+
+      <!-- Scenes 4–7: real captures of the site with objects presented -->
+      <div class="layer" id="s-geo">
+        <img class="plate" src="../work/stills/geo.png" alt="" style="transform-origin: 40% 35%" />
+        <div class="scrim"></div>
+        <div class="third">
+          <p class="third__world rise" data-in="9.75"><span class="pixel" style="--c: #1fb5b0"></span>Geo Lab</p>
+          <h3 class="third__title rise" data-in="9.85">Crop monitoring dashboards</h3>
+          <p class="third__impact rise" data-in="10.05">3x faster identification of crop trends</p>
+        </div>
+      </div>
+      <div class="layer" id="s-eng">
+        <img class="plate" src="../work/stills/engineering.png" alt="" style="transform-origin: 20% 45%" />
+        <div class="scrim"></div>
+        <div class="third">
+          <p class="third__world rise" data-in="12.15"><span class="pixel" style="--c: #3d7bff"></span>Engineering</p>
+          <h3 class="third__title rise" data-in="12.25">Geospatial data platform</h3>
+          <p class="third__impact rise" data-in="12.45">60% faster data-processing turnaround</p>
+        </div>
+      </div>
+      <div class="layer" id="s-ai">
+        <img class="plate" src="../work/stills/ai.png" alt="" style="transform-origin: 20% 45%" />
+        <div class="scrim"></div>
+        <div class="third">
+          <p class="third__world rise" data-in="14.55"><span class="pixel" style="--c: #0f9e6e"></span>AI Frontier</p>
+          <h3 class="third__title rise" data-in="14.65">AI code review agent</h3>
+          <p class="third__impact rise" data-in="14.85">40% less manual review time</p>
+        </div>
+      </div>
+      <div class="layer" id="s-human">
+        <img class="plate" src="../work/stills/human.png" alt="" style="transform-origin: 20% 40%" />
+        <div class="scrim"></div>
+        <div class="third">
+          <p class="third__world rise" data-in="16.95"><span class="pixel" style="--c: #ff6b5a"></span>Human Side</p>
+          <h3 class="third__title rise" data-in="17.05">Poetry and mentoring</h3>
+          <p class="third__impact rise" data-in="17.25">20% fewer PR revision cycles</p>
+        </div>
+      </div>
+
+      <!-- Scene 8: outro over the universe -->
+      <div class="layer outro" id="t-outro">
+        <div class="type">
+          <h1 class="name rise" data-in="19.45">Isha Gupta</h1>
+          <p class="product rise" data-in="19.75"><span class="pixel"></span>Curiosity Engine</p>
+          <span class="btn btn--primary rise" data-in="20.1">
+            Explore the five worlds
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+
+      const BEAT = 0.6 // 100 BPM; every cut sits on a beat
+      const DURATION = 24
+      const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b)
+      const ease = (x) => 1 - Math.pow(1 - clamp(x), 3)
+      const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+      // Visible from `a` to `b`: in over `fin`, out over `fout` (dip through the background)
+      const span = (t, a, b, fin = 0.3, fout = 0.2) => smooth(a, a + fin, t) * (1 - smooth(b - fout, b, t))
+      const $ = (id) => document.getElementById(id)
+
+      const rises = [...document.querySelectorAll('.rise')].map((el) => ({ el, at: Number(el.dataset.in) }))
+
+      const scenes = {
+        geo: [9.6, 12.0], eng: [12.0, 14.4], ai: [14.4, 16.8], human: [16.8, 19.2],
+      }
+
+      window.render = (t) => {
+        // The universe holds from the first frame through scene 3, pushing in slowly,
+        // and returns behind the outro
+        const uni = (1 - smooth(9.4, 9.6, t)) + smooth(19.2, 19.6, t) * (1 - smooth(23.4, 24, t))
+        $('s-universe').style.opacity = uni
+        const push = t < 19.2 ? 1.0 + 0.1 * smooth(0, 9.6, t) : 1.04 + 0.04 * smooth(19.2, 24, t)
+        $('s-universe').firstElementChild.style.transform = `scale(${push})`
+        $('s-dim').style.opacity = smooth(2.2, 2.8, t) * (1 - smooth(6.4, 7.0, t)) + (t >= 19.2 ? 1 : 0)
+
+        $('t-name').style.opacity = 1 - smooth(2.2, 2.4, t)
+        $('t-headline').style.opacity = span(t, 2.4, 6.6, 0.01, 0.25)
+        $('t-worlds').style.opacity = span(t, 6.6, 9.6, 0.01, 0.2)
+
+        for (const [k, [a, b]] of Object.entries(scenes)) {
+          const el = $('s-' + k)
+          el.style.opacity = span(t, a, b, 0.3, 0.2)
+          el.firstElementChild.style.transform = `scale(${1.0 + 0.05 * smooth(a, b, t)})`
+        }
+
+        $('t-outro').style.opacity = smooth(19.2, 19.5, t) * (1 - smooth(23.4, 24, t))
+
+        for (const { el, at } of rises) {
+          const k = ease((t - at) / 0.5)
+          el.style.opacity = k
+          el.style.transform = `translateY(${(1 - k) * 24}px)`
+        }
+      }
+
+      window.ready = (async () => {
+        await document.fonts.ready
+        await Promise.all([...document.images].map((i) => i.decode()))
+        window.render(0)
+        return { duration: DURATION, beat: BEAT }
+      })()
+    </script>
+  </body>
+</html>

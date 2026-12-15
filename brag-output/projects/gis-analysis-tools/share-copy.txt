@@ -1,0 +1,1 @@
+GIS analysis tools in OpenLayers and React: map swipe, KML and GeoJSON uploads, polygon drawing, and vector-tile and raster-layer optimisations that made map loads about 35% faster.

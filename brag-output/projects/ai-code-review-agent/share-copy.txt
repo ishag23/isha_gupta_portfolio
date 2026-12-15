@@ -1,0 +1,1 @@
+My AI code review agent on a real pull request: 54 files reviewed in 2 seconds, with 17 should-fix and 8 nice-to-have findings, each one anchored to a line and paired with a fix. It cut manual review time by 40% and caught 24 vulnerabilities and design violations.

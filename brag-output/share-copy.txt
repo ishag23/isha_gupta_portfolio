@@ -1,0 +1,1 @@
+My portfolio is now a small solar system: five worlds, one for each area of my work, with the actual projects in orbit, from Sentinel-2 crop tiles to the pipeline behind an AI code review agent. Scroll past my name and you fly in.

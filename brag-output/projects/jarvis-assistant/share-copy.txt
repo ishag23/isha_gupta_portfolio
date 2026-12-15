@@ -1,0 +1,1 @@
+I built my own little Jarvis: it listens to me, responds back, interacts with my system and actually does things for me. It runs on 78 capabilities exposed over MCP and now handles 40% of the manual tasks I used to do by hand.
