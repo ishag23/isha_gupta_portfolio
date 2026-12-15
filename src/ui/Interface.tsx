@@ -10,6 +10,7 @@ import { Icon } from './Icon'
 // ---------------------------------------------------------------------------
 export function Nav() {
   const started = useStore((s) => s.started)
+  const sound = useStore((s) => s.sound)
   return (
     <header className={`nav${started ? ' is-visible' : ''}`}>
       <button className="nav__brand" onClick={() => actions.select(null)} aria-label="Back to the universe overview">
@@ -22,6 +23,16 @@ export function Nav() {
         <button onClick={() => actions.openSheet('resume')}>Resume</button>
         <button onClick={() => actions.openSheet('contact')}>Contact</button>
       </nav>
+      <button
+        className="icon-btn nav__sound"
+        role="switch"
+        aria-checked={sound}
+        onClick={actions.toggleSound}
+        aria-label="Sound"
+        title={sound ? 'Sound on' : 'Sound off'}
+      >
+        <Icon name={sound ? 'volume-2' : 'volume-x'} />
+      </button>
     </header>
   )
 }

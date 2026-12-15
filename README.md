@@ -59,6 +59,7 @@ Click a world or use keys `1`–`5`, `←`/`→` to step between worlds, and `Es
 - **Lite render** (automatic on small touch devices, with weak CPUs, or when the frame rate drops, or with `?quality=low`): lower geometry detail, fewer particles, lower DPR, and no post-processing.
 - **Reduced motion** follows the OS setting: short direct camera moves, no parallax or drift, and slowed shader time.
 - **Lights pull cord** (hangs from the top right; drag it down, click it, or press L): the sky eases from near-black to deep blue, and about 9,000 more stars switch on one after another, most of them in a tilted milky band.
+- **Sound** (`src/audio/sound.ts`, mute button in the nav, remembered between visits): all synthesised with the Web Audio API, so there are no audio files. A low ambient bed that opens up inside a world, a whoosh and a note for each world on arrival, a click and chime for the pull cord, and soft star twinkles while the lights are on. It starts on the first click or key press, as browsers require.
 - GSAP is stepped from the R3F render loop, so camera flights keep real-time duration on slow devices.
 
 ## Landing and launch video

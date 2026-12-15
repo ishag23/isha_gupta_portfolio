@@ -13,6 +13,8 @@ export interface AppState {
   reducedMotion: boolean
   /** The light switch: a brighter galaxy with many more stars. */
   lights: boolean
+  /** Sound on (it still waits for the first click or key press to start). */
+  sound: boolean
   /** True while the camera is flying between positions. */
   transitioning: boolean
   /** Project (index within the selected world) whose artifact is presented up close. */
@@ -22,6 +24,14 @@ export interface AppState {
 }
 
 const mq = (q: string) => typeof window !== 'undefined' && window.matchMedia(q).matches
+
+function readSound(): boolean {
+  try {
+    return window.localStorage.getItem('ce-sound') !== 'off'
+  } catch {
+    return true
+  }
+}
 
 function detectQuality(): Quality {
   if (typeof window === 'undefined') return 'high'
@@ -42,6 +52,7 @@ let state: AppState = {
   quality: detectQuality(),
   reducedMotion: mq('(prefers-reduced-motion: reduce)'),
   lights: false,
+  sound: readSound(),
   transitioning: false,
   activeProject: null,
   hoveredProject: null,
@@ -91,6 +102,15 @@ export const actions = {
   setQuality: (quality: Quality) => store.set({ quality }),
   setReducedMotion: (reducedMotion: boolean) => store.set({ reducedMotion }),
   toggleLights: () => store.set({ lights: !state.lights }),
+  toggleSound: () => {
+    const sound = !state.sound
+    try {
+      window.localStorage.setItem('ce-sound', sound ? 'on' : 'off')
+    } catch {
+      /* storage unavailable: the choice just lasts for this visit */
+    }
+    store.set({ sound })
+  },
 }
 
 if (typeof window !== 'undefined') {
